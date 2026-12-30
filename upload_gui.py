@@ -1520,10 +1520,6 @@ class RemoteTreeView(QtWidgets.QTreeView):
     @override
     def dragMoveEvent(self, event: QtGui.QDragMoveEvent) -> None:
         if event.mimeData().hasUrls():
-            pos = event.position().toPoint()
-            idx = self.indexAt(pos)
-            if idx.isValid():
-                self.setCurrentIndex(idx)
             event.acceptProposedAction()
         else:
             event.ignore()
@@ -1538,21 +1534,13 @@ class RemoteTreeView(QtWidgets.QTreeView):
             url.toLocalFile() for url in event.mimeData().urls() if url.isLocalFile()
         ]
 
-        pos = event.position().toPoint()
-        idx = self.indexAt(pos)
-        target_path = self.current_path
+        if not local_paths:
+            event.ignore()
+            return
 
-        if idx.isValid():
-            item_type = idx.data(TypeRole)
-            name = idx.data(PathRole) or idx.data(QtCore.Qt.ItemDataRole.DisplayRole)
-            if item_type == "folder":
-                target_path = str(Path(self.current_path) / name)
-            elif item_type == "link":
-                target_path = str(Path(self.current_path) / name)
-            elif item_type == "parent":
-                target_path = str(Path(self.current_path).parent)
-
-        self.dropRequested.emit(local_paths, target_path)
+        # Always upload into the open directory, whatever row is under the cursor.
+        # The sidebar tree and bookmarks are the way to target another folder.
+        self.dropRequested.emit(local_paths, self.current_path)
         event.acceptProposedAction()
 
     def open_context_menu(self, pos: QtCore.QPoint) -> None:
